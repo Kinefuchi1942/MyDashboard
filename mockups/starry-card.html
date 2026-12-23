@@ -1,0 +1,83 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>
+/* 天気カードを「今夜の星空」に切り替える案。?v=A/B/C、?day=1 で昼の配色。月・惑星・星の位置は計算値、雲量は見本 */
+body{margin:0;width:1920px;height:1080px;position:relative;overflow:hidden;font-family:'Yu Gothic UI',sans-serif;
+ --t:244,247,251;--moon:#E9DFB8;--ok:#6FD3A8;--mid:#FFB547;--cl:127,178,240;--sat:#E3C78A;--jup:#F0B98C;--mar:#FF8A6B;--ven:#FFF1B8;--dim:.8;color:rgb(var(--t))}
+body.day{--t:16,33,58;--moon:#C9A63C;--ok:#0E8A5F;--mid:#B36B00;--cl:47,109,190;--sat:#A07A1E;--jup:#B8652A;--mar:#C9422A;--ven:#8E7A10;--dim:1}
+#bg{position:absolute;left:0;top:0}
+.n{font-family:Bahnschrift,sans-serif}
+.date{position:absolute;left:112px;top:420px;font-size:34px;line-height:50px;opacity:calc(var(--dim)*.85)}
+.seg{position:absolute;right:964px;top:444px;height:36px;display:flex;border:1px solid rgba(var(--t),.12);border-radius:20px;padding:3px;opacity:var(--dim)}
+.seg span{padding:0 18px;line-height:34px;border-radius:17px;font-size:17px;color:rgba(var(--t),.6)}
+.seg .on{background:rgba(var(--t),.13);color:rgb(var(--t))}
+.card{position:absolute;left:97px;top:507px;width:858px;height:198px;opacity:var(--dim)}
+svg text{font-family:'Yu Gothic UI',sans-serif;fill:rgb(var(--t))} svg .n{font-family:Bahnschrift,sans-serif}
+</style></head><body><img id="bg"><div class="date">12月23日（水）</div>
+<div class="seg"><span>天気</span><span class="on">星空</span></div>
+<svg class="card" viewBox="0 0 858 198" id="s"></svg>
+<script src="starry-data.js"></script><script>
+const q=new URLSearchParams(location.search),V=q.get('v')||'A',day=!!q.get('day');
+document.body.classList.toggle('day',day);bg.src=`starry-base-${day?'day':'night'}.png`;
+let h='';
+const T=(x,y,s,z,o=1,a='start',c='',st='')=>h+=`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" class="${c}" style="fill-opacity:${o};${st}">${s}</text>`;
+const moon=(x,y,r)=>h+=`<circle cx="${x}" cy="${y}" r="${r*1.35}" fill="var(--moon)" opacity=".10"/><circle cx="${x}" cy="${y}" r="${r}" fill="var(--moon)"/><g fill="#7d7350" opacity=".28"><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.26}"/><circle cx="${x+r*.2}" cy="${y-r*.42}" r="${r*.17}"/><circle cx="${x+r*.38}" cy="${y+r*.02}" r="${r*.2}"/><circle cx="${x-r*.42}" cy="${y+r*.22}" r="${r*.2}"/></g>`;
+const line=(x,y1,y2)=>h+=`<path d="M${x} ${y1}V${y2}" stroke="rgba(var(--t),.12)"/>`;
+const CL={18:70,20:40,22:15,0:10,2:20,4:55};   // 雲量（見本）
+const cloudAt=k=>{const a=[[16,85],[18,70],[20,40],[22,15],[24,10],[26,20],[28,55],[30,80],[32,85]];for(let i=1;i<a.length;i++)if(k<=a[i][0]){const p=a[i-1],b=a[i];return p[1]+(b[1]-p[1])*(k-p[0])/(b[0]-p[0])}return 85};
+const P={'月':'var(--moon)','土星':'var(--sat)','木星':'var(--jup)','火星':'var(--mar)','金星':'var(--ven)'};
+const altAt=(n,k)=>{const a=SKY.bodies[n].alt,i=(k-16)*6,j=Math.min(a.length-2,Math.floor(i));return a[j]+(a[j+1]-a[j])*(i-j)};
+const star=(x,y,r,c,o)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,R=i%2?r*.42:r;d+=(i?'L':'M')+(x+R*Math.cos(a)).toFixed(1)+' '+(y+R*Math.sin(a)).toFixed(1)}h+=`<path d="${d}Z" fill="${c}" opacity="${o}"/>`};
+const stars=(x,y,n,r=8)=>{for(let i=0;i<5;i++)star(x+i*r*2.4,y,r,i<n?'var(--mid)':'rgb(var(--t))',i<n?1:.18)};
+if(V=='A'){
+ moon(78,90,38);T(78,164,'月齢 <tspan class="n">14.5</tspan>',17,.7,'middle');
+ T(142,46,'今夜の星空',17,.6);stars(151,72,3,10);
+ T(142,118,'まずまず',26);T(142,146,'月が明るい',17,.7);T(142,170,'見ごろ <tspan class="n">22–2時</tspan>',17,.7);
+ line(302,22,176);
+ [18,20,22,0,2,4].forEach((k,i)=>{const x=352+i*91,c=CL[k],best=[22,0,2].includes(k),kk=k<16?k+24:k;
+  if(best)h+=`<rect x="${x-41}" y="12" width="82" height="174" rx="14" fill="var(--ok)" opacity=".10"/>`;
+  T(x,38,k+'時',19,.6,'middle');
+  // 輪が長いほど晴れ間が広い
+  h+=`<circle cx="${x}" cy="72" r="21" fill="none" stroke="rgba(var(--t),.14)" stroke-width="5"/><circle cx="${x}" cy="72" r="21" fill="none" stroke="${best?'var(--ok)':'rgba(var(--t),.55)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(100-c)/100*131.9} 200" transform="rotate(-90 ${x} 72)"/>`;
+  star(x,72,8,best?'var(--ok)':'rgb(var(--t))',best?1:.55);
+  T(x,120,`雲 <tspan class="n" font-size="21">${c}%</tspan>`,15,.9,'middle');
+  const vis=['土星','木星','火星','金星'].filter(n=>altAt(n,kk)>8);
+  vis.forEach((n,j)=>{const xx=x+(j-(vis.length-1)/2)*24;h+=`<circle cx="${xx}" cy="146" r="5" fill="${P[n]}"/>`;T(xx,172,n[0],15,.75,'middle')});
+ });
+}
+if(V=='B'){
+ moon(56,62,28);T(104,50,'月齢 <tspan class="n">14.5</tspan>',17,.7);T(104,78,'ほぼ満月',20);
+ stars(36,121,3,9);T(136,127,'まずまず',17,.85);
+ T(28,153,'暗い時間 <tspan class="n">18:04–5:23</tspan>',15,.65);T(28,177,'満月 あす <tspan class="n">10:28</tspan>',15,.65);
+ line(232,20,178);
+ const x0=300,x1=836,X=k=>x0+(k-17)/14*(x1-x0);
+ for(let k=18;k<=30;k+=2){T(X(k),27,(k%24)+'時',14,.55,'middle');h+=`<path d="M${X(k)} 36V184" stroke="rgba(var(--t),.07)"/>`}
+ T(286,53,'雲',15,.7,'end');
+ for(let k=17;k<31;k+=.25)h+=`<rect x="${X(k)}" y="41" width="${X(k+.25)-X(k)}" shape-rendering="crispEdges" height="14" fill="rgb(var(--cl))" opacity="${(cloudAt(k+.12)/100*.75).toFixed(2)}"/>`;
+ ['月','土星','木星','火星','金星'].forEach((n,i)=>{const y=74+i*25;T(286,y+6,n,16,.9,'end');
+  h+=`<path d="M${x0} ${y}H${x1}" stroke="rgba(var(--t),.08)" stroke-width="12"/>`;
+  let a=null;for(let k=17;k<30.95;k+=.1){const v=altAt(n,k);if(v>0){a??=k;h+=`<rect x="${X(k)}" y="${y-6}" width="${X(k+.1)-X(k)}" shape-rendering="crispEdges" height="12" fill="${P[n]}" opacity="${Math.min(.95,.18+v/65).toFixed(2)}"/>`}}
+  const m=SKY.bodies[n].max,[H,M]=m[0].split(':').map(Number);let K=H+M/60;if(K<16)K+=24;
+  const ink=day?'#fff':'#10213A';
+  if(n=='金星')T(X(a)-8,y+5,'<tspan class="n">3:11</tspan> に昇る',13,.65,'end');
+  else{h+=`<circle cx="${X(K)}" cy="${y}" r="3" fill="${ink}"/>`;T(X(K)+8,y+5,m[1]+'°',13,1,'start','n','fill:'+ink+';font-weight:600')}
+ });
+ const N=X(21.8);h+=`<path d="M${N} 36V184" stroke="rgb(var(--t))" stroke-width="2"/><circle cx="${N}" cy="36" r="4" fill="rgb(var(--t))"/>`;
+}
+if(V=='C'){
+ const w=560,X=az=>18+(az-65)/200*(w-18),Y=al=>174-al/82*160,s=SKY.stars,W='#F4F7FB';
+ h+=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1230"/><stop offset="1" stop-color="#26356B"/></linearGradient><clipPath id="cp"><path d="M23 0H${w}V198H23A23 23 0 0 1 0 175V23A23 23 0 0 1 23 0Z"/></clipPath></defs><g clip-path="url(#cp)"><rect width="${w}" height="198" fill="url(#sk)" opacity="${day?1:.75}"/>`;
+ const L=a=>{for(let i=1;i<a.length;i++){const p=s[a[i-1]],r=s[a[i]];h+=`<path d="M${X(p[1])} ${Y(p[0])}L${X(r[1])} ${Y(r[0])}" stroke="#A9B8F0" stroke-opacity=".45"/>`}};
+ L(['Bet','Aln','Sai','Rig','Min','Bel','Bet']);L(['Aln','Ani','Min']);L(['Mir','Sir','Wez','Adh']);L(['Pro','Gom']);L(['Teb','Cas','Pol','Alh']);L(['Ald','Zet']);L(['Eln','Ald','Gam']);L(['Agb','Mar']);
+ for(const k in s){const[al,az,m]=s[k];if(al>0&&al<82&&az>65&&az<265)h+=`<circle cx="${X(az)}" cy="${Y(al)}" r="${Math.max(1.1,3.4-m*.8)}" fill="${{Bet:'#FFB08A',Ald:'#FFC49A',Rig:'#CFE0FF'}[k]||W}"/>`}
+ const lab=(x,y,t,o=.7,c=W,a='start')=>T(x,y,t,14,o,a,'','fill:'+c);
+ lab(X(s.Sir[1])-10,Y(s.Sir[0])+5,'シリウス',.7,W,'end');lab(X(s.Rig[1])+8,Y(s.Rig[0])+12,'オリオン座');lab(X(s.Pro[1])-8,Y(s.Pro[0])+16,'プロキオン',.7,W,'end');
+ for(const[n,c]of[['月','#E9DFB8'],['土星','#E3C78A'],['木星','#F0B98C']]){const[al,az]=SKY.bodies[n].now;if(n=='月')moon(X(az),Y(al),10);else h+=`<circle cx="${X(az)}" cy="${Y(al)}" r="9" fill="${c}" opacity=".2"/><circle cx="${X(az)}" cy="${Y(al)}" r="5" fill="${c}"/>`;lab(X(az)+(n=='月'?-18:12),Y(al)+5,n,1,c,n=='月'?'end':'start')}
+ h+=`<path d="M0 174H${w}V198H0Z" fill="#070A12" opacity=".7"/>`;[['東',90],['南東',135],['南',180],['南西',225]].forEach(([n,a])=>T(X(a),191,n,14,.75,'middle','','fill:'+W));
+ h+='</g>';
+ const x=584;stars(x+8,32,3,9);T(x+108,38,'まずまず',18,.9);
+ T(x,68,'月齢 <tspan class="n">14.5</tspan>　ほぼ満月',17,.75);
+ T(x,92,'見ごろ <tspan class="n">22–2時</tspan>　雲 <tspan class="n">10–20%</tspan>',17,.75);
+ h+=`<path d="M${x} 106H836" stroke="rgba(var(--t),.12)"/>`;
+ [['土星','南西 28°','0:15 に沈む'],['木星','東 11°','3:32 に 65°'],['火星','昇るところ','4:20 に 63°']].forEach(([n,a,b],i)=>{const y=130+i*24;h+=`<circle cx="${x+6}" cy="${y-6}" r="5" fill="${P[n]}"/>`;T(x+18,y,n,16,.95);T(x+58,y,a,15,.65);T(838,y,b,15,.65,'end')});
+}
+document.getElementById('s').innerHTML=h;
+</script></body></html>
