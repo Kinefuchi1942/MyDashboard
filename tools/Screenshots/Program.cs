@@ -196,7 +196,9 @@ public static class Program
         }).ToList();
         var sunrise = now.Date.AddHours(6).AddMinutes(4);
         var sunset = now.Date.AddHours(16).AddMinutes(49);
-        return new WeatherInfo("東京", day ? 21 : 16, day ? 1 : 0, day, 22, 13, hourly, now, null, sunrise, sunset);
+        int[] cover = { 70, 55, 40, 25, 15, 10, 10, 15, 20, 35, 55, 70 };   // 18時から1時間ごとの雲量
+        var clouds = Enumerable.Range(0, 12).ToDictionary(k => now.Date.AddHours(18 + k), k => (double)cover[k]);
+        return new WeatherInfo("東京", day ? 21 : 16, day ? 1 : 0, day, 22, 13, hourly, now, null, sunrise, sunset, clouds);
     }
 
     private static NowPlaying SampleMedia()

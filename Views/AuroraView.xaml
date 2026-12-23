@@ -197,8 +197,9 @@
 
         <!-- ============ 天気 -->
         <Border x:Name="WeatherCard" Style="{StaticResource Glass}" Background="{DynamicResource AGlass}" BorderBrush="{DynamicResource ALine}" Margin="96,556,0,0" Width="860" Height="200"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Padding="30,22,30,22">
+                HorizontalAlignment="Left" VerticalAlignment="Top">
             <Grid>
+            <Grid x:Name="WeatherPane" Margin="30,22,30,22">
                 <Grid x:Name="WeatherBody">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -263,6 +264,42 @@
                 <TextBlock x:Name="WeatherMessage" FontFamily="{StaticResource UiFont}" FontSize="22" Foreground="{DynamicResource AT60}"
                            VerticalAlignment="Center" TextWrapping="Wrap" Text="天気を取得しています"/>
             </Grid>
+
+            <!-- 今夜の星空（AuroraView.Sky.cs）：左に南の空の星図、右に観測条件と惑星 -->
+            <Grid x:Name="SkyPane" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="560"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <c:SkyMap x:Name="SkyChart"/>
+                <StackPanel Grid.Column="1" Margin="24,0,20,0" VerticalAlignment="Center">
+                    <StackPanel x:Name="SkyRating" Orientation="Horizontal">
+                        <TextBlock x:Name="SkyStarsOn" FontFamily="{StaticResource UiFont}" FontSize="22" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SkyStarsOff" FontFamily="{StaticResource UiFont}" FontSize="22" Foreground="{DynamicResource ALine}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SkyVerdict" FontFamily="{StaticResource UiFont}" FontSize="18" Foreground="{DynamicResource AText}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock FontFamily="{StaticResource UiFont}" FontSize="17" Foreground="{DynamicResource AT70}" Margin="0,2,0,0">
+                        <Run Text="月齢 "/><Run x:Name="SkyMoonAge" FontFamily="{StaticResource NumFont}"/><Run Text="　"/><Run x:Name="SkyMoonName"/>
+                    </TextBlock>
+                    <TextBlock x:Name="SkyWindow" FontFamily="{StaticResource UiFont}" FontSize="17" Foreground="{DynamicResource AT70}" Margin="0,1,0,0"/>
+                    <Rectangle Height="1" Fill="{DynamicResource ALine}" Margin="0,7,0,5"/>
+                    <StackPanel x:Name="SkyPlanets"/>
+                </StackPanel>
+            </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 「天気｜星空」の切り替え（カードの右上。日の出・日の入りでも自動で変わる） -->
+        <Border x:Name="SkySeg" Margin="0,494,964,0" HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="21" BorderThickness="1"
+                BorderBrush="{DynamicResource ALine}" Padding="3" ToolTip="日の入りで星空、日の出で天気に自動で変わります。選んだ表示は次の切り替わりまで続きます">
+            <StackPanel Orientation="Horizontal">
+                <Border x:Name="SkyTabWeather" Style="{StaticResource SegTab}" Cursor="Hand">
+                    <TextBlock x:Name="SkyTabWeatherText" Style="{StaticResource SegText}" Text="天気" Foreground="{DynamicResource AText}"/>
+                </Border>
+                <Border x:Name="SkyTabSky" Style="{StaticResource SegTab}" Cursor="Hand">
+                    <TextBlock x:Name="SkyTabSkyText" Style="{StaticResource SegText}" Text="星空" Foreground="{DynamicResource AT60}"/>
+                </Border>
+            </StackPanel>
         </Border>
 
         </Grid>

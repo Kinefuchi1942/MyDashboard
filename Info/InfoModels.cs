@@ -13,7 +13,7 @@ public sealed record NewsState(IReadOnlyList<NewsItem> Items, string? Message);
 /// <summary>時間ごとの予報1コマ。</summary>
 public sealed record HourlyForecast(DateTime Time, double? Temperature, double? PrecipitationProbability, int? Code, bool IsDay);
 
-/// <summary>天気の状態。Error が入っているときは取得に失敗している。Sunrise / Sunset は今日の日の出・日の入り。</summary>
+/// <summary>天気の状態。Error が入っているときは取得に失敗している。Sunrise / Sunset は今日の日の出・日の入り。Clouds は1時間ごとの雲量（％）。</summary>
 public sealed record WeatherInfo(
     string Place,
     double? Temperature,
@@ -25,7 +25,8 @@ public sealed record WeatherInfo(
     DateTime UpdatedAt,
     string? Error,
     DateTime? Sunrise = null,
-    DateTime? Sunset = null);
+    DateTime? Sunset = null,
+    IReadOnlyDictionary<DateTime, double>? Clouds = null);
 
 /// <summary>
 /// 再生中の曲。Position は PositionAt 時点の再生位置で、再生中は PositionNow で今の位置を計算する。

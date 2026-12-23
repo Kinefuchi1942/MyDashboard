@@ -137,7 +137,7 @@ public sealed class InfoService : IDisposable
         string url = "https://api.open-meteo.com/v1/forecast" +
                      $"?latitude={_settings.WeatherLatitude.ToString(inv)}&longitude={_settings.WeatherLongitude.ToString(inv)}" +
                      "&current=temperature_2m,weather_code,is_day" +
-                     "&hourly=temperature_2m,precipitation_probability,weather_code,is_day" +
+                     "&hourly=temperature_2m,precipitation_probability,weather_code,is_day,cloud_cover" +
                      "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset" +
                      "&timezone=auto&forecast_days=2";
 
@@ -173,7 +173,12 @@ public sealed class InfoService : IDisposable
                 (At(hourly, "is_day", i) ?? 1) >= 1));
         }
 
-        return new WeatherInfo(_settings.WeatherPlace, temp, code, isDay, max, min, list, DateTime.Now, null, sunrise, sunset);
+        // 雲量（星空の観測条件に使う）
+        var clouds = new Dictionary<DateTime, double>();
+        for (int i = 0; i < times.Count; i++)
+            if (At(hourly, "cloud_cover", i) is { } c) clouds[times[i]] = c;
+
+        return new WeatherInfo(_settings.WeatherPlace, temp, code, isDay, max, min, list, DateTime.Now, null, sunrise, sunset, clouds);
     }
 
     private static double? Num(JsonElement obj, string name) =>

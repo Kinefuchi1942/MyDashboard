@@ -157,6 +157,7 @@ public partial class AuroraView : UserControl, IDashboardView
         SetMusicGlowColor(MusicGlowDefault);
 
         InitTwitch();
+        InitSky();
 
         // 画面に出ているあいだだけ背景を動かす。別のレイアウトに切り替えたら Twitch は止めてニュースに戻す
         Loaded += (_, _) => StartMotion();
@@ -283,6 +284,7 @@ public partial class AuroraView : UserControl, IDashboardView
             chart.SecondStroke = AuroraTheme.Alpha(p.Text, 0x66);
         foreach (var icon in new[] { NowIcon, Hour0Icon, Hour1Icon, Hour2Icon, Hour3Icon, Hour4Icon, Hour5Icon })
             icon.OnLight = p.Light;
+        if (_skyShown) RenderSky(); // 惑星と★の色を明るさに合わせる
         if (old != null) ShowCurrentNews(false); // 送りの点の色を合わせる
     }
 
@@ -347,6 +349,7 @@ public partial class AuroraView : UserControl, IDashboardView
         ClockText.Text = Fmt.Time(now);
         DateText.Text = Fmt.Date(now);
         TickTwitch(now);
+        TickSky(now);
 
         if (_media != null)
         {
@@ -459,6 +462,8 @@ public partial class AuroraView : UserControl, IDashboardView
             _sunset = w.Sunset ?? _sunset;
             UpdateTheme(DateTime.Now, force: true);
         }
+
+        SetClouds(w.Clouds);
 
         if (w.Error != null && w.Temperature == null)
         {
@@ -650,6 +655,7 @@ public partial class AuroraView : UserControl, IDashboardView
         ClockText.Margin = new Thickness(90, 150 - lift, 0, 0);
         DateText.Margin = new Thickness(112, 470 - lift, 0, 0);
         WeatherCard.Margin = new Thickness(96, 556 - lift, 0, 0);
+        SkySeg.Margin = new Thickness(0, 494 - lift, 964, 0);
         if (visible) Fx.FadeIn(MediaCard);
     }
 

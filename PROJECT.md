@@ -33,6 +33,7 @@
   - GaugeView「計器盤」：CPU・FPS・GPU の円弧メーター3連。外側＝使用率、内側＝温度。FPS の満点はメインモニターのリフレッシュレート。CPU メーターの下にスレッド別負荷（CoreBars、P/E コア別・スレッド数と最大スレッドの %。2026-10-28 追加、モックアップ `mockups/gauge-threads.png`）。FPS メーターの下に直近10秒の FPS の推移（FrameTimeChart。フレームタイムを0.25秒ごとの FPS にして描く。目盛り 60/120＋リフレッシュレートの点線、33ms 超かつ直前1秒のフレームの上位10%の値の2.5倍超のフレームを「カクつき」（FG などの規則的な速い・遅いの交互は数えない。2026-11-15 に中央値基準から変更）として下端に赤い点・下に回数。2026-11-15 に1フレームごとの描画から変更、モックアップ `mockups/frametime.png` の案 A）と平均 FPS・1% Low、左上に Present Mode のチップ（Hardware＝緑、Composed＝琥珀で「DWM 合成あり」）、右下に DLSS のチップ（SR / FG / RR。DlssDetector が読み込み済み DLL から推定。保護されたゲームは「unavailable」）。最下段にメモリ・VRAM・ディスク・ネットの細い帯。ニュースは表示しない（2026-10-26 に帯を削除）。Present Mode と DLSS は計器盤だけの表示（標準・オーロラには出ない）
   - AuroraView「オーロラ」：日常使い向け。大きな時計・天気（現在＋3時間ごと6コマ）・ニュースカードが主役。FPS は表示しない（2026-10-27 に左上のバッジを削除。ゲーム中の判定は Twitch の低画質切り替え用に残す）。PC 状態は下段の細いバー（x96・下端から84px・高さ120、CPU / GPU / メモリ / VRAM / ネットの5区画と推移グラフ）。背景の光が負荷に連動（CPU 青緑・GPU 紫・高温で赤）。
     - 左列（1920×1080 基準）：時計（y150・文字300）、日付（y470）、天気カード（x96・y556・幅860・高さ200）。曲の再生中は天気の下に再生中カード（x96・y726〜852・幅860・高さ126）を出し、そのあいだ時計・日付・天気を 50px 上げる（MediaLift）。背景にジャケット色の光。再生なし／一時停止5分でカードを隠す
+    - 星空カード（AuroraView.Sky.cs、2026-12-23 追加、モックアップ `mockups/starry-C.png`）：天気カードの中の WeatherPane と SkyPane を入れ替える。切り替えボタン SkySeg はカードの右上（y494、再生中は一緒に 50px 上がる）。昼夜は SkyCalc.IsSunUp（設定の緯度・経度）で1分ごとに判定し、手動の選択（_skyPick）は次の境目で消える（設定には保存しない）。星図は Controls/SkyMap（方角 75〜285°、真南が中央、テーマによらず暗色）、名前は重なるものを出さない。計算は Info/SkyCalc（Schlyter の簡略式。惑星 0.1°・月 0.2° 前後）、星と星座の線は Info/StarCatalog。★は暗い時間（太陽が -18° より下）の (1−雲量)×(1−0.5×月の輝面比²) の上位3時間の平均。雲量は InfoService が天気と一緒に取る cloud_cover（WeatherInfo.Clouds）
     - 右列：メディアカード（ニュース⇄Twitch⇄YouTube）。右端から96px・上端 y48・幅844×高さ804で、天気・再生中カードの右24px、下段バーの手前まで。ニュースは見出し（46px）＋要約（空き高さに合わせて最大5行）＋次の記事4件、前へ／次へのボタンと件数表示。ダブルクリックで記事を開く
     - 「ニュース｜Twitch」で Twitch に手動で切り替え（AuroraView.Twitch.cs。起動時はニュース）。通常表示＝同じ位置・寸法のカードに映像 760×428（TwitchSlot）＋配信者名・視聴者数・経過時間・タイトル＋フォロー中で配信中の全員を丸いチップで並べる（入りきらない分は矢印／ホイールで横送り）。「拡張」で x24・y40・幅1872・高さ1000 に広げ（2026-11-02 拡大。モックアップ mockups/media-wide-B.png から余白を詰めた）、映像（16:9・高さいっぱい、約 1493×840）の右にチャット（幅 約335）。拡張中は見出しに時計・気温と CPU・GPU・メモリ・FPS（WideCpu など、Render でバーからうつす）を出し、時計・天気・再生中カード・下の PC バー・テーマ切替は DailyLayer / MediaLayer / PcBar / ThemePicker ごと隠す
   - TwitchPlayer（Views/TwitchPlayer.cs）：WebView2 で Twitch 公式の埋め込みプレーヤーとチャットを出す。親ページは仮ドメイン https://mydashboard.local/（SetVirtualHostNameToFolderMapping。Twitch の parent 指定に必要）。WebView2 は HWND なので WPF の上に重ねられない・Viewbox の拡大は ZoomFactor で合わせる（1秒ごとにも確認）。映像は消音で始まる。チャットは拡張表示のときだけ iframe で読み込む。ゲーム中の低画質（設定でオン、360p 以上）は、ゲームが30秒続いてから下げ、終わって1分たってから戻す。WebView2 のデータ（ログインの Cookie）は %LOCALAPPDATA%\MyDashboard\webview2。ニュースに戻すと Dispose
@@ -49,7 +50,7 @@
   - サイドバーの左右（settings.json の sidebarSide、2026-11-03 追加）：left なら各レイアウトのコンストラクタでレイアウト切替・音量ミキサーを左14に移し（オーロラはテーマ切替の StackPanel ごと）、MixerButton.OpenToRight でパネルをボタンの右に出す。設定変更時はレイアウトを作り直すので再起動は不要。標準はルートの Grid の Background=Transparent で、カードの間の隙間でもマウスを拾う
   - テーマ切替（AuroraView の ThemePicker）：メディアカードの右、画面右端に朝・昼・夕方・夜の四角を縦に並べる（中は各テーマの空の色を XAML に直書き）。クリックで settings.json の auroraTheme をそのテーマに固定して保存、固定中のものを再クリックで auto に戻す。いまの配色の四角を文字色の枠で囲む。モックアップは `mockups/aurora-theme-icons.png`
   - ViewSupport：共通の色・書式（Fmt）、ニュースの順送り（NewsRotator / NewsTicker）、演出（Fx）
-- `Controls/`：自前描画の部品（HistoryChart、ArcGauge、FrameTimeChart、WeatherIcon、Meters.cs の BarMeter・CoreBars）
+- `Controls/`：自前描画の部品（HistoryChart、ArcGauge、FrameTimeChart、WeatherIcon、SkyMap（星図）、Meters.cs の BarMeter・CoreBars）
 - `settings.json`：monitor、更新間隔、alwaysBehind、sidebarSide（right / left）、しきい値、layout（classic / gauge / aurora）、auroraMotion、auroraTheme（auto / morning / day / evening / night / classic）、auroraDayBrightness、enableMedia、mediaSpotifyOnly、enableTwitch / twitchClientId / twitchLowQualityInGame / twitchLastChannel、enableYouTube / youTubeChannels / youTubeLastVideo、memWarn / memCrit（メモリ・VRAM 使用率）、newsFeeds、天気の地点（緯度経度）、FPS 除外プロセス
 - `app.ico`：アプリのアイコン（紺の角丸＋オーロラの光＋計器の弧。16〜40px は簡略版の絵）
 - 操作：右クリックメニュー（レイアウト / 次のモニター / 常に背後 / サインイン時に自動起動 / 設定… / 設定ファイルを開く / 保存フォルダを開く / 更新を確認・更新して再起動 / バージョン / 終了）、S＝設定画面、L＝レイアウト切替、M＝モニター移動、B＝常に背後（壁紙のように後ろのまま）、Ctrl+Q＝終了、ニュースはダブルクリックで記事を開く
@@ -83,6 +84,8 @@ Views/
   ViewSupport.cs          レイアウト共通の口（IDashboardView）・色・数値の書式
 Info/
   InfoService.cs          ニュース（RSS）と天気（Open-Meteo）の取得
+  SkyCalc.cs              月・惑星・星の位置と観測条件の計算（通信なし）
+  StarCatalog.cs          星図に描く星と星座の線
   FeedParser.cs           RSS 2.0 / RSS 1.0 / Atom の読み取り
   MediaService.cs         再生中の曲（Windows のメディア情報）
   AppVolume.cs            再生中カードの音量（音量ミキサーのアプリごとの音量）
